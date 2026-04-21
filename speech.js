@@ -1,13 +1,12 @@
-// Text to Speech
-
+// Text-to-speech — French voice, short messages only
 const synth = window.speechSynthesis;
 
 const textToSpeech = (string) => {
-  let voice = new SpeechSynthesisUtterance(string);
-  voice.text = string;
-  voice.lang = "en-US";
-  voice.volume = 1;
-  voice.rate = 1;
-  voice.pitch = 1; // Can be 0, 1, or 2
-  synth.speak(voice);
-}
+  if (!string || string.length > 120) return;
+  const utterance = new SpeechSynthesisUtterance(string);
+  utterance.lang = 'fr-FR';
+  utterance.volume = 0.7;
+  utterance.rate = 1;
+  utterance.pitch = 1;
+  synth.speak(utterance);
+};
