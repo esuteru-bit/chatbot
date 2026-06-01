@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM Council — Verdict</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: #f8f9fa; color: #1a1a1a; line-height: 1.65; }
+  .container { max-width: 860px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  .header { margin-bottom: 40px; border-bottom: 2px solid #e2e8f0; padding-bottom: 28px; }
+  .header .label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #64748b; margin-bottom: 10px; }
+  .header h1 { font-size: 22px; font-weight: 700; color: #0f172a; line-height: 1.4; }
+  .header .meta { font-size: 13px; color: #94a3b8; margin-top: 8px; }
+
+  .verdict { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 32px; margin-bottom: 28px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .verdict h2 { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #64748b; margin-bottom: 16px; }
+  .verdict p, .verdict li { font-size: 15px; color: #334155; margin-bottom: 12px; }
+  .verdict ul { padding-left: 20px; }
+  .verdict li { margin-bottom: 8px; }
+
+  .verdict.agrees { border-left: 4px solid #10b981; }
+  .verdict.clashes { border-left: 4px solid #f59e0b; }
+  .verdict.blindspots { border-left: 4px solid #8b5cf6; }
+  .verdict.recommendation { border-left: 4px solid #3b82f6; background: #f0f7ff; }
+  .verdict.nextstep { border-left: 4px solid #ef4444; background: #fff5f5; }
+
+  .recommendation h2 { color: #1d4ed8; }
+  .nextstep h2 { color: #dc2626; }
+  .nextstep .step-box { background: #fff; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px 20px; margin-top: 8px; font-size: 16px; font-weight: 600; color: #b91c1c; }
+
+  /* Advisor alignment grid */
+  .alignment { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px; margin-bottom: 28px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .alignment h2 { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #64748b; margin-bottom: 20px; }
+  .advisor-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .advisor-card { text-align: center; padding: 12px 8px; border-radius: 8px; border: 1px solid #e2e8f0; }
+  .advisor-card .name { font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+  .advisor-card .stance { font-size: 10px; color: #64748b; line-height: 1.4; }
+  .advisor-card.cautious { background: #fef3c7; border-color: #fcd34d; }
+  .advisor-card.wait { background: #dbeafe; border-color: #93c5fd; }
+  .advisor-card.go { background: #d1fae5; border-color: #6ee7b7; }
+
+  .peer-badge { display: inline-block; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 20px; padding: 3px 10px; font-size: 11px; font-weight: 600; color: #475569; margin-right: 6px; margin-bottom: 6px; }
+  .peer-badge.winner { background: #dcfce7; border-color: #86efac; color: #166534; }
+  .peer-badge.blind { background: #fef3c7; border-color: #fcd34d; color: #854d0e; }
+
+  /* Collapsible */
+  details { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  summary { padding: 14px 20px; font-size: 14px; font-weight: 600; color: #334155; cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "▸"; font-size: 12px; color: #94a3b8; transition: transform 0.2s; }
+  details[open] summary::after { transform: rotate(90deg); }
+  details[open] summary { border-bottom: 1px solid #f1f5f9; }
+  .details-body { padding: 20px; font-size: 14px; color: #475569; line-height: 1.7; }
+  .details-body p { margin-bottom: 10px; }
+
+  .advisor-tag { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; margin-bottom: 10px; }
+  .tag-contrarian { background: #fee2e2; color: #991b1b; }
+  .tag-firstprinciples { background: #e0e7ff; color: #3730a3; }
+  .tag-expansionist { background: #d1fae5; color: #065f46; }
+  .tag-outsider { background: #fef3c7; color: #92400e; }
+  .tag-executor { background: #f3e8ff; color: #6b21a8; }
+
+  .footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; text-align: center; }
+
+  strong { color: #1e293b; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="label">LLM Council — Rapport</div>
+    <h1>"Je veux quitter mon job pour me lancer à plein temps sur mon side project qui fait 800€/mois. C'est le bon moment ?"</h1>
+    <div class="meta">5 conseillers · Phase de peer review · Synthèse du Président · 1 juin 2026</div>
+  </div>
+
+  <!-- Alignment Grid -->
+  <div class="alignment">
+    <h2>Position des conseillers</h2>
+    <div class="advisor-grid">
+      <div class="advisor-card wait">
+        <div class="name">Contradicteur</div>
+        <div class="stance">Attendre — données manquantes, seuil 5x</div>
+      </div>
+      <div class="advisor-card wait">
+        <div class="name">Premier Principe</div>
+        <div class="stance">Reformuler — identifier la contrainte goulot</div>
+      </div>
+      <div class="advisor-card go">
+        <div class="name">Expansionniste</div>
+        <div class="stance">Sauter — fenêtre d'opportunité ouverte</div>
+      </div>
+      <div class="advisor-card wait">
+        <div class="name">Outsider</div>
+        <div class="stance">Tester d'abord — valider la scalabilité</div>
+      </div>
+      <div class="advisor-card cautious">
+        <div class="name">Exécuteur</div>
+        <div class="stance">Protocole 60j — mesurer avant de partir</div>
+      </div>
+    </div>
+    <div style="margin-top:14px;">
+      <span class="peer-badge winner">Réponse la plus solide : Exécuteur (5/5 reviewers)</span>
+      <span class="peer-badge blind">Plus grand angle mort : Expansionniste (5/5 reviewers)</span>
+    </div>
+  </div>
+
+  <!-- Verdict -->
+  <div class="verdict agrees">
+    <h2>Où le conseil s'accorde</h2>
+    <p><strong>800€ n'est pas un seuil de décision — c'est un signal qui nécessite interprétation.</strong> Tous les conseillers rejettent l'idée que ce chiffre seul justifie quoi que ce soit. Il manque le contexte essentiel : tendance (croissance ou stagnation), effort réel investi, modèle de revenus (actif/passif, récurrent/ponctuel).</p>
+    <p><strong>Le temps supplémentaire ne se convertit pas automatiquement en revenus.</strong> Le Contradicteur, l'Outsider et le Penseur de Premier Principe identifient tous le même piège : l'équation implicite "3x le temps = 3x les revenus" est probablement fausse, voire inversée dans certains modèles.</p>
+    <p><strong>La validation empirique doit précéder le saut.</strong> L'Exécuteur, l'Outsider et le Penseur de Premier Principe convergent : tester la scalabilité avant de démissionner, pas après.</p>
+    <p><strong>La question est mal formulée.</strong> 4 conseillers sur 5 le notent : "est-ce le bon moment ?" cherche une permission, pas une réponse analytique. La vraie question : quelle contrainte goulot bloque la croissance, et le saut la lève-t-il ?</p>
+  </div>
+
+  <div class="verdict clashes">
+    <h2>Où le conseil s'oppose</h2>
+    <p><strong>Le désaccord central : le coût de l'attente.</strong></p>
+    <p>L'Expansionniste défend que chaque mois de salariat est un mois de retard sur une opportunité potentiellement éphémère. Les projets ont des fenêtres. La demi-mesure empêche d'atteindre la masse critique d'attention qui débloque la croissance non-linéaire.</p>
+    <p>Le reste du conseil — et l'ensemble des peer reviews — rejette cet argument comme du storytelling entrepreneurial déguisé en analyse. L'argument de la "fenêtre qui se ferme" est une pression émotionnelle, pas un raisonnement stratégique.</p>
+    <p><strong>Ce désaccord se résout par une seule donnée absente : le taux de croissance mensuel sur les 6 derniers mois.</strong> Un projet à +20%/mois change radicalement la réponse. Un projet stable depuis 2 ans aussi — dans l'autre sens.</p>
+  </div>
+
+  <div class="verdict blindspots">
+    <h2>Angles morts détectés par le peer review</h2>
+    <p><strong>1. Le coût d'irréversibilité.</strong> Si le projet échoue dans 12 mois, cette personne peut-elle retrouver un emploi équivalent ? Dans certains secteurs, à certains âges — non. Ce facteur est potentiellement le plus important de toute la décision, et aucun conseiller ne l'a abordé.</p>
+    <p><strong>2. Le paradoxe du temps illimité.</strong> Les revenus d'un side project chutent fréquemment après le départ du salariat, parce que la contrainte temporelle générait de la discipline et des priorités forcées. Le temps illimité produit souvent de la dispersion, pas de la croissance.</p>
+    <p><strong>3. Fuite ou élan ?</strong> Partir pour fuir un emploi épuisant ou partir vers une opportunité identifiée — ces deux dynamiques produisent la même décision en apparence mais des trajectoires radicalement différentes dans les 6 premiers mois difficiles. Et si le salariat épuise le créateur, les 800€ sont peut-être bridés par l'énergie, pas par le temps.</p>
+  </div>
+
+  <div class="verdict recommendation">
+    <h2>La recommandation</h2>
+    <p><strong>Ne pas démissionner maintenant. Construire un protocole de validation de 60 jours, puis décider avec des données.</strong></p>
+    <p>800€/mois sans contexte ne justifie pas une décision aussi lourde. La vraie raison de ne pas partir n'est pas le chiffre — c'est l'absence de réponse à une question précise : est-ce que le temps supplémentaire se convertit en revenus ? Sans cette réponse, le saut n'est pas un risque calculé. C'est un pari.</p>
+    <p><strong>Le protocole :</strong> Allouer 4 à 6 heures supplémentaires par semaine au projet pendant 60 jours consécutifs — via congés, RTT, temps partiel. Observer rigoureusement : les revenus bougent-ils ? Si oui, le projet est scalable par le temps et la décision devient défendable. Si non, le problème est structurel et démissionner n'ajouterait que de la pression.</p>
+    <p>Fixer en parallèle le plancher réel : salaire de remplacement brut en indépendant avec +30% pour les charges, mutuelle, provisions fiscales.</p>
+    <p><em>Exception : si le salariat détruit activement l'énergie créative — et que c'est documentable, pas rationalisé — la question se reformule différemment.</em></p>
+  </div>
+
+  <div class="verdict nextstep">
+    <h2>La première chose à faire</h2>
+    <div class="step-box">Calculer deux chiffres avant la fin de la semaine : le taux de croissance mensuel du projet sur les 6 derniers mois, et le chiffre d'affaires mensuel minimum nécessaire pour remplacer le salaire net charges comprises. Ces deux nombres rendront la décision évidente — ou révéleront pourquoi elle ne l'est pas encore.</div>
+  </div>
+
+  <!-- Collapsible: Advisor responses -->
+  <div style="margin-top:32px; margin-bottom:8px;">
+    <div style="font-size:13px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#64748b;margin-bottom:12px;">Réponses complètes des conseillers</div>
+  </div>
+
+  <details>
+    <summary>Le Contradicteur</summary>
+    <div class="details-body">
+      <span class="advisor-tag tag-contrarian">Contradicteur</span>
+      <p>800€/mois, c'est exactement le genre de chiffre qui donne l'illusion de validation sans en être une.</p>
+      <p>Le problème central : on ignore si ces 800€ sont actifs ou passifs, stables ou en croissance, réplicables ou fragiles. Un SaaS à 800€ MRR avec 15% de croissance mensuelle, c'est une histoire complètement différente d'un blog monétisé avec de l'affiliation qui stagne depuis 6 mois. L'absence de ces informations n'est pas anodine — elle révèle peut-être que le créateur lui-même évite de regarder ses métriques en face.</p>
+      <p>Deuxième défaut fatal : le raisonnement implicite est "si je travaille 3x plus dessus, je gagnerai 3x plus". C'est faux. La plupart des modèles de side projects ont une asymétrie temporelle inversée — les premières heures de travail génèrent 80% des gains, les heures supplémentaires rapportent marginalement. Quitter son emploi pourrait transformer un projet sain en gouffre d'anxiété financière qui pollue la créativité.</p>
+      <p>Troisième angle critique : le salaire manquant est central. Si la personne gagne 2 500€ net, elle doit tripler son revenu actuel du projet rien que pour maintenir son niveau de vie, sans compter les charges sociales en indépendant (+20-25%), la mutuelle, les provisions pour impôts. Le vrai seuil de remplacement est probablement autour de 4 000-4 500€/mois de chiffre d'affaires — soit <strong>5x l'actuel</strong>.</p>
+      <p>La question n'est pas "est-ce le bon moment". La question est : pourquoi cette personne n'a-t-elle pas ces chiffres prêts avant même de poser la question ? L'absence de données chiffrées sur sa propre situation est déjà une réponse.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Le Penseur de Premier Principe</summary>
+    <div class="details-body">
+      <span class="advisor-tag tag-firstprinciples">Premier Principe</span>
+      <p>La question posée est mal formulée. "Est-ce le bon moment ?" présuppose qu'il existe un seuil temporel à franchir — un moment magique où les conditions s'alignent. C'est une illusion.</p>
+      <p>Le vrai problème sous-jacent : cette personne cherche une permission externe pour prendre une décision qu'elle a déjà prise émotionnellement.</p>
+      <p><strong>Hypothèse 1 :</strong> "800€/mois justifient une décision." Non. Est-ce 800€ avec une croissance de 40% par mois depuis 6 mois ? Ou 800€ stagnants depuis 2 ans ? Ces deux réalités appellent des décisions opposées.</p>
+      <p><strong>Hypothèse 2 :</strong> "Quitter le salariat débloquera la croissance." Peut-être. Mais peut-être aussi que le projet génère 800€ précisément parce qu'il est un side project — contrainte créative, urgence, clarté d'exécution.</p>
+      <p><strong>Hypothèse 3 :</strong> "La question est binaire." Pourquoi le saut doit-il être total ? Réduction du temps de travail, congé sabbatique, mi-temps — le binaire "salarié vs. plein temps" est une construction mentale, pas une contrainte réelle.</p>
+      <p>La vraie question : quelle est la contrainte goulot qui empêche ce projet de croître davantage ? Si c'est le temps, quantifie-le rigoureusement. Si c'est autre chose — distribution, produit, marché — alors quitter son emploi ne résout rien.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>L'Expansionniste</summary>
+    <div class="details-body">
+      <span class="advisor-tag tag-expansionist">Expansionniste</span>
+      <p>800€/mois, c'est un signal de marché réel — quelqu'un paie pour quelque chose que tu as créé. C'est précieux. Mais voici ce que tout le monde rate : le vrai risque n'est pas de quitter son emploi trop tôt, c'est de ne jamais allouer suffisamment de ressources pour découvrir le plafond réel du projet.</p>
+      <p>Un projet qui génère 800€/mois en temps fragmenté — soirées, week-ends, énergie résiduelle — n'est pas un projet à 800€. C'est un projet bridé. La question n'est pas "est-ce assez pour vivre ?" mais "quelle est la trajectoire si je multiplie le temps investi par 5 ?"</p>
+      <p>Les projets de ce type ont souvent un multiplicateur non-linéaire : doubler l'effort peut décupler les revenus. Distribution, SEO, partenariats, itération produit — tout ça demande une masse critique d'attention soutenue.</p>
+      <p>La vraie opportunité cachée : le passage en full-time est peut-être le seul moyen de savoir si ce projet est un business à 10K€/mois ou 100K€/mois. Et cette information vaut infiniment plus que six mois de sécurité salariale.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>L'Outsider</summary>
+    <div class="details-body">
+      <span class="advisor-tag tag-outsider">Outsider</span>
+      <p>800€/mois, c'est un chiffre. Pas une entreprise.</p>
+      <p>On ne sait pas si ces 800€ viennent de 5 heures de travail par semaine ou de 30. C'est la différence entre un levier et une trappe. Si le projet tourne déjà à plein régime en side project, passer full-time n'ajoutera pas de revenu — ça ajoutera du temps libre non monétisé et une pression psychologique nouvelle.</p>
+      <p>Le salariat protège cognitivement. Avoir un filet permet de prendre des risques calculés. Le quitter force une logique de survie à court terme qui détruit exactement le type de pensée créative dont les bons projets ont besoin.</p>
+      <p>Le vrai test : doubler artificellement le temps alloué au projet pendant 2-3 mois tout en restant salarié. Si la croissance suit, là on a une donnée. Si rien ne change avec plus de temps, le problème n'est pas le temps — c'est le modèle. Sauter sans ce test, c'est confondre courage et impatience.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>L'Exécuteur <span style="font-size:11px;color:#10b981;font-weight:400;margin-left:8px;">⭐ Plus solide (5/5 reviewers)</span></summary>
+    <div class="details-body">
+      <span class="advisor-tag tag-executor">Exécuteur</span>
+      <p>800€/mois, c'est pas une rampe de lancement. C'est un signal.</p>
+      <p><strong>1. Calculer le chiffre de survie.</strong> Charges fixes + 20% buffer = ton plancher mensuel. Si c'est 2 500€, tu as besoin de tripler avant de démissionner.</p>
+      <p><strong>2. Tester la scalabilité en restant salarié.</strong> Prendre 4 heures de plus par semaine sur ce projet pendant 60 jours. Si les revenus bougent — le projet est scalable. Si rien ne change malgré l'effort, quitter son emploi ne changera pas le résultat.</p>
+      <p><strong>3. Identifier le prochain levier de revenus.</strong> Pas une stratégie. Un levier précis : un canal d'acquisition non exploité, un upsell évident, un client type à aller chercher. Si tu ne peux pas nommer ce levier aujourd'hui, tu n'es pas prêt.</p>
+      <p>800€ avec un emploi = prototype validé. 800€ sans emploi = pression sans levier.</p>
+      <p>Ne pas démissionner cette semaine. Passer les 30 prochains jours à prouver que le projet peut atteindre 1 500€ avec les ressources actuelles. Si oui, fixer une date de départ.</p>
+    </div>
+  </details>
+
+  <!-- Collapsible: Peer reviews -->
+  <div style="margin-top:24px; margin-bottom:8px;">
+    <div style="font-size:13px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#64748b;margin-bottom:12px;">Highlights du peer review</div>
+  </div>
+
+  <details>
+    <summary>Synthèse des 5 reviewers</summary>
+    <div class="details-body">
+      <p><strong>Réponse la plus solide :</strong> E (L'Exécuteur) — unanime 5/5. La seule à proposer un protocole daté et mesurable plutôt qu'un cadre d'analyse.</p>
+      <p><strong>Plus grand angle mort :</strong> A (L'Expansionniste) — unanime 5/5. Romantise le saut, présuppose le multiplicateur non-linéaire sans données, active le FOMO comme argument stratégique.</p>
+      <p><strong>Ce que toutes ont raté — angle 1 :</strong> Le coût d'irréversibilité. Si le projet échoue dans 12 mois, la personne peut-elle retrouver un emploi équivalent ? Ce facteur n'est pas symétrique selon le secteur, l'âge, la spécialisation.</p>
+      <p><strong>Ce que toutes ont raté — angle 2 :</strong> Le paradoxe du temps illimité. La contrainte temporelle du salariat génère de la discipline. Le temps illimité produit fréquemment de la dispersion, pas de la croissance.</p>
+      <p><strong>Ce que toutes ont raté — angle 3 :</strong> Fuite ou élan ? Ces deux dynamiques produisent la même décision en apparence mais des trajectoires radicalement différentes dans les mois difficiles.</p>
+    </div>
+  </details>
+
+  <div class="footer">
+    LLM Council · Méthodologie Andrej Karpathy · Session du 1er juin 2026
+  </div>
+
+</div>
+</body>
+</html>
